@@ -7,7 +7,7 @@ test('2026 in Bayern, Planungsbeginn eingeschlossen', () => {
   assert.deepEqual(workCalendar('2026-12-22'), { pastDays: 245, openDays: 2, mandatory: 3, weeks: 1 });
 });
 
-test('Pflichturlaub kostet nur noch ausstehende normale Wochentage', () => {
+test('Betriebsschließung bleibt im Arbeitskalender ausgespart', () => {
   for (const [day, expected] of [[24, 3], [25, 3], [26, 3], [27, 3], [28, 3], [29, 2], [30, 1], [31, 0]]) {
     const calendar = workCalendar('2026-12-' + day);
     assert.equal(calendar.openDays, 0);
@@ -28,11 +28,11 @@ test('bewegliche und örtliche Feiertage', () => {
   assert.equal(workCalendar('2026-08-01').openDays, workCalendar('2026-08-01', { augsburg: true }).openDays);
 });
 
-test('Pflichturlaub wird genau einmal verbucht, freie halbe Tage bleiben teilbar', () => {
+test('Resturlaub ist vollständig frei verfügbar, halbe Tage bleiben teilbar', () => {
   const calendar = workCalendar('2026-12-22');
-  assert.equal(plan(calendar, 3, 0, 0).homeMinutes, 480);
-  assert.equal(plan(calendar, 2, 0, 0).workDays, 2);
-  assert.equal(plan(calendar, 3.5, 0, 0).homeMinutes, 360);
+  assert.equal(plan(calendar, 0, 0, 0).homeMinutes, 480);
+  assert.equal(plan(calendar, 2, 0, 0).workDays, 0);
+  assert.equal(plan(calendar, 0.5, 0, 0).homeMinutes, 360);
   assert.equal(plan(calendar, 5, 0, 0).workDays, 0);
   assert.equal(plan(calendar, 20, 0, 0).workDays, 0);
   assert.deepEqual(vacationOptions(calendar, 1.5), [0, 0.5, 1, 1.5]);
@@ -52,13 +52,16 @@ test('Jahresgrenze, Büroüberschuss und unerreichbare Quote', () => {
   assert.equal(plan(workCalendar('2026-12-31'), 0, 40, 40).weekly, 0);
 });
 
-test('Urlaubsvergleich zählt freie Tage zusätzlich zum Betriebsurlaub', () => {
+test('Bereits verbuchter Betriebsurlaub verändert den freien Resturlaub nicht', () => {
   const calendar = { openDays: 10, mandatory: 3, weeks: 2 };
   const options = vacationOptions(calendar, 3);
   assert.deepEqual(options, [0, 1, 2, 3]);
-  const results = options.map(days => plan(calendar, days + calendar.mandatory, 100, 100));
+  const results = options.map(days => plan(calendar, days, 100, 100));
   assert.deepEqual(results.map(result => result.workDays), [10, 9, 8, 7]);
   assert.deepEqual(results.map(result => result.homeMinutes / 60), [40, 36, 32, 28]);
+  for (const days of options) {
+    assert.deepEqual(plan(calendar, days, 100, 100), plan({ ...calendar, mandatory: 0 }, days, 100, 100));
+  }
   assert.deepEqual(vacationOptions(calendar, 0), [0]);
 });
 

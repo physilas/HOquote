@@ -54,8 +54,7 @@ const TagwerkPlanner = (() => {
   }
 
   function plan(calendar, leave, office, home) {
-    const discretionary = Math.max(0, leave - calendar.mandatory);
-    const workDays = Math.max(0, calendar.openDays - discretionary);
+    const workDays = Math.max(0, calendar.openDays - Math.max(0, leave));
     const remaining = workDays * MINUTES_PER_DAY;
     // H + x <= (H + O + remaining) / 2. Floor the allowance to whole minutes.
     const budget = Math.floor((remaining + (office - home) * 60) / 2 + 1e-8);

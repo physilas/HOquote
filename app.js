@@ -33,10 +33,6 @@
     if (typeof saved[id] === 'string') $(id).value = saved[id];
   }
   if (!customLeave) $('leave').value = '0';
-  else if (saved.leaveBasis !== 'discretionary') {
-    const oldLeave = Number($('leave').value.replace(',', '.'));
-    if (Number.isFinite(oldLeave)) $('leave').value = fmt(Math.max(0, oldLeave - calendar.mandatory));
-  }
   if (saved.mode === 'ratio') document.querySelector('[name="mode"][value="ratio"]').checked = true;
 
   function save(mode) {
@@ -78,7 +74,7 @@
   function renderTable(leave, office, home, estimated) {
     const rows = document.createDocumentFragment();
     for (const days of vacationOptions(calendar, leave)) {
-      const result = plan(calendar, days + calendar.mandatory, office, home);
+      const result = plan(calendar, days, office, home);
       const row = document.createElement('tr');
       if (days === leave) row.className = 'planned-leave';
       const values = [fmt(days) + ' ' + dayWord(days), fmt(result.workDays),
@@ -93,10 +89,7 @@
       rows.append(row);
     }
     $('rows').replaceChildren(rows);
-    const required = calendar.mandatory;
-    let note = required
-      ? 'Zusätzlich zu jeder Variante sind ' + fmt(required) + ' ' + dayWord(required) + ' Betriebsurlaub eingeplant.'
-      : 'Für den Rest des Jahres ist kein Betriebsurlaub mehr einzuplanen.';
+    let note = 'Verglichen werden deine frei verfügbaren Urlaubstage. Der Betriebsurlaub ist bereits verbucht.';
     if (leave > calendar.openDays) note += ' Bis Jahresende passen höchstens ' + fmt(calendar.openDays)
       + ' ' + dayWord(calendar.openDays) + ' freier Urlaub in den Kalender.';
     if (estimated) note += ' Die Homeoffice-Werte sind geschätzt.';
@@ -118,9 +111,7 @@
     $('estimate').hidden = mode !== 'ratio';
     $('ratio-fields').hidden = mode !== 'ratio';
     $('hours-fields').hidden = mode !== 'hours';
-    $('leave-hint').textContent = calendar.mandatory
-      ? 'Zusätzlich ' + fmt(calendar.mandatory) + ' ' + dayWord(calendar.mandatory) + ' Betriebsurlaub eingeplant.'
-      : 'Frei planbare Urlaubstage bis Jahresende.';
+    $('leave-hint').textContent = 'Betriebsurlaub ist bereits als genommener Urlaub verbucht.';
     const messages = [];
     for (const id of fields) $(id).removeAttribute('aria-invalid');
     function read(id, max, label, halfDays = false) {
@@ -162,7 +153,7 @@
       const excess = leave - calendar.openDays;
       messages.push(fmt(excess) + (excess === 1 ? ' Urlaubstag passt' : ' Urlaubstage passen') + ' nicht mehr ins Arbeitsjahr.');
     }
-    const result = plan(calendar, leave + calendar.mandatory, office, home);
+    const result = plan(calendar, leave, office, home);
     if (result.unreachable) messages.push('Die Jahresquote bleibt selbst dann über 50 %, wenn du alle verbleibenden Stunden im Büro arbeitest.');
     $('live-label').textContent = estimated ? 'Geschätzt' : 'Live berechnet';
     showTime('home-result', result.homeMinutes);
