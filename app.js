@@ -23,7 +23,7 @@
   }
   const settings = {
     start: validDate(saved.start) ? saved.start : today,
-    assumption: saved.assumption === true,
+    assumption: saved.assumption !== false,
     augsburg: saved.augsburg === true,
   };
   let calendar = workCalendar(settings.start, settings);
@@ -32,13 +32,17 @@
   for (const id of fields) {
     if (typeof saved[id] === 'string') $(id).value = saved[id];
   }
-  if (!customLeave) $('leave').value = fmt(calendar.mandatory);
+  if (!customLeave) $('leave').value = '0';
+  else if (saved.leaveBasis !== 'discretionary') {
+    const oldLeave = Number($('leave').value.replace(',', '.'));
+    if (Number.isFinite(oldLeave)) $('leave').value = fmt(Math.max(0, oldLeave - calendar.mandatory));
+  }
   if (saved.mode === 'ratio') document.querySelector('[name="mode"][value="ratio"]').checked = true;
 
   function save(mode) {
     const values = Object.fromEntries(fields.map(id => [id, $(id).value]));
     try {
-      localStorage.setItem(storeKey, JSON.stringify({ ...settings, ...values, mode, customLeave }));
+      localStorage.setItem(storeKey, JSON.stringify({ ...settings, ...values, mode, customLeave, leaveBasis: 'discretionary' }));
     } catch { /* The planner also works without persistent storage. */ }
   }
 
@@ -53,6 +57,8 @@
     return parts;
   }
   const timeText = minutes => timeParts(minutes).map(part => part.join(' ')).join(' ');
+  const hoursText = minutes => fmt(Math.floor(minutes / 60)) + ' Std.'
+    + (minutes % 60 ? ' ' + fmt(minutes % 60) + ' Min.' : '');
   function showTime(id, minutes) {
     const [[value, unit], ...rest] = timeParts(minutes);
     const label = document.createElement('span');
@@ -72,11 +78,12 @@
   function renderTable(leave, office, home, estimated) {
     const rows = document.createDocumentFragment();
     for (const days of vacationOptions(calendar, leave)) {
-      const result = plan(calendar, days, office, home);
+      const result = plan(calendar, days + calendar.mandatory, office, home);
       const row = document.createElement('tr');
+      if (days === leave) row.className = 'planned-leave';
       const values = [fmt(days) + ' ' + dayWord(days), fmt(result.workDays),
-        result.unreachable ? '50 % unerreichbar' : timeText(result.homeMinutes),
-        result.unreachable ? '–' : timeText(result.weekly)];
+        result.unreachable ? '50 % unerreichbar' : hoursText(result.homeMinutes),
+        result.unreachable ? '–' : hoursText(result.weekly)];
       values.forEach((value, index) => {
         const cell = document.createElement(index ? 'td' : 'th');
         if (!index) cell.scope = 'row';
@@ -88,8 +95,10 @@
     $('rows').replaceChildren(rows);
     const required = calendar.mandatory;
     let note = required
-      ? 'Jede Variante enthält ' + fmt(required) + ' ' + dayWord(required) + ' Betriebsurlaub.'
+      ? 'Zusätzlich zu jeder Variante sind ' + fmt(required) + ' ' + dayWord(required) + ' Betriebsurlaub eingeplant.'
       : 'Für den Rest des Jahres ist kein Betriebsurlaub mehr einzuplanen.';
+    if (leave > calendar.openDays) note += ' Bis Jahresende passen höchstens ' + fmt(calendar.openDays)
+      + ' ' + dayWord(calendar.openDays) + ' freier Urlaub in den Kalender.';
     if (estimated) note += ' Die Homeoffice-Werte sind geschätzt.';
     $('comparison-note').textContent = note;
   }
@@ -110,8 +119,8 @@
     $('ratio-fields').hidden = mode !== 'ratio';
     $('hours-fields').hidden = mode !== 'hours';
     $('leave-hint').textContent = calendar.mandatory
-      ? 'Davon ' + fmt(calendar.mandatory) + ' ' + dayWord(calendar.mandatory) + ' Betriebsurlaub.'
-      : 'Alle offenen Urlaubstage werden eingeplant.';
+      ? 'Zusätzlich ' + fmt(calendar.mandatory) + ' ' + dayWord(calendar.mandatory) + ' Betriebsurlaub eingeplant.'
+      : 'Frei planbare Urlaubstage bis Jahresende.';
     const messages = [];
     for (const id of fields) $(id).removeAttribute('aria-invalid');
     function read(id, max, label, halfDays = false) {
@@ -149,15 +158,11 @@
       $('spoken-result').textContent = messages.join(' ');
       return;
     }
-    if (leave < calendar.mandatory) {
-      const missing = calendar.mandatory - leave;
-      messages.push('Für den Betriebsurlaub fehlen ' + fmt(missing) + ' ' + dayWord(missing) + ' Urlaub. Die Betriebsschließung bleibt eingeplant.');
-    }
-    if (leave > calendar.openDays + calendar.mandatory) {
-      const excess = leave - calendar.openDays - calendar.mandatory;
+    if (leave > calendar.openDays) {
+      const excess = leave - calendar.openDays;
       messages.push(fmt(excess) + (excess === 1 ? ' Urlaubstag passt' : ' Urlaubstage passen') + ' nicht mehr ins Arbeitsjahr.');
     }
-    const result = plan(calendar, leave, office, home);
+    const result = plan(calendar, leave + calendar.mandatory, office, home);
     if (result.unreachable) messages.push('Die Jahresquote bleibt selbst dann über 50 %, wenn du alle verbleibenden Stunden im Büro arbeitest.');
     $('live-label').textContent = estimated ? 'Geschätzt' : 'Live berechnet';
     showTime('home-result', result.homeMinutes);
@@ -210,7 +215,7 @@
   $('use-today').addEventListener('click', () => {
     settings.start = localDate();
     calendar = workCalendar(settings.start, settings);
-    if (!customLeave) $('leave').value = fmt(calendar.mandatory);
+    if (!customLeave) $('leave').value = '0';
     edited = true;
     update();
   });
@@ -227,7 +232,7 @@
     edited = true;
     Object.assign(settings, { start: $('start').value, assumption: $('assumption').checked, augsburg: $('augsburg').checked });
     calendar = workCalendar(settings.start, settings);
-    if (!customLeave) $('leave').value = fmt(calendar.mandatory);
+    if (!customLeave) $('leave').value = '0';
     $('calendar-dialog').close();
     update();
   });

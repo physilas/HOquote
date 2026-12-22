@@ -18,7 +18,7 @@ const TagwerkPlanner = (() => {
     return dayNumber(year, Math.floor(value / 31), value % 31 + 1);
   }
 
-  function workCalendar(start, { assumption = false, augsburg = false } = {}) {
+  function workCalendar(start, { assumption = true, augsburg = false } = {}) {
     const [year, month, day] = start.split('-').map(Number);
     const first = dayNumber(year, month, day);
     const easter = easterSunday(year);
@@ -68,11 +68,10 @@ const TagwerkPlanner = (() => {
   }
 
   function vacationOptions(calendar, leave) {
-    const min = calendar.mandatory;
-    const max = Math.min(calendar.openDays + min, Math.max(min, leave));
-    const options = [max];
+    const max = Math.max(0, leave);
+    const options = [];
     const step = Number.isInteger(max) ? 1 : 0.5;
-    for (let days = max - step; days >= min; days -= step) options.push(days);
+    for (let days = 0; days <= max; days += step) options.push(days);
     return options;
   }
 

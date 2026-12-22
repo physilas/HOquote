@@ -127,7 +127,7 @@ th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid #e2e7dc
 th:first-child, td:first-child { text-align: left; }
 thead th { background: #edf2e8; position: sticky; top: 0; color: #45604a; font-size: 12px; }
 tbody th { font-weight: 550; }
-tbody tr:first-child { background: #f4f7ed; }
+tbody tr.planned-leave { background: #f4f7ed; }
 tbody tr:last-child > * { border-bottom: 0; }
 tbody tr:hover { background: #f5f6ef; }
 footer { border-top: 1px solid var(--border); }

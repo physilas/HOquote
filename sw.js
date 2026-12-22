@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'tagwerk:' + scope + ':';
-const cacheName = prefix + '1';
+const cacheName = prefix + '2';
 const shell = ['./', './index.html', './styles.css', './app.js', './planner.js', './manifest.webmanifest',
   './assets/arbeitsplatz.webp', './assets/tagwerk.svg', './assets/icon-180.png', './assets/icon-192.png', './assets/icon-512.png'];
 

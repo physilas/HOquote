@@ -78,7 +78,7 @@
             <div class="field"><label for="total">Gesamtstunden</label><div class="input-wrap"><input id="total" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"><span>h</span></div></div>
           </div>
           <div class="leave-section field">
-            <label for="leave">Resturlaub</label>
+            <label for="leave">Freier Resturlaub</label>
             <div class="input-wrap"><input id="leave" type="text" inputmode="decimal" autocomplete="off"><span>Tage</span></div>
           </div>
         </div>
@@ -104,7 +104,7 @@
 
     <details id="vergleich" class="compare panel">
       <summary><span class="compare-icon"><svg class="icon"><use href="#i-table"/></svg></span><span class="compare-copy"><strong>Urlaubsvergleich</strong><small>Wie verändert sich dein Homeoffice, wenn du weniger Urlaub nimmst?</small></span><span class="expand"><svg class="icon"><use href="#i-chev"/></svg></span></summary>
-      <div class="compare-body"><p id="comparison-note"></p><div class="table-wrap"><table><caption class="sr-only">Urlaubsvarianten bis Jahresende</caption><thead><tr><th scope="col">Geplanter Urlaub</th><th scope="col">Arbeitstage</th><th scope="col">Homeoffice gesamt</th><th scope="col">HO pro Woche</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+      <div class="compare-body"><p id="comparison-note"></p><div class="table-wrap"><table><caption class="sr-only">Frei planbare Urlaubsvarianten bis Jahresende, zusätzlich zum Betriebsurlaub</caption><thead><tr><th scope="col">Freier Urlaub</th><th scope="col">Arbeitstage</th><th scope="col">HO verbleibend</th><th scope="col">HO pro Woche</th></tr></thead><tbody id="rows"></tbody></table></div></div>
     </details>
   </main>
 
@@ -114,7 +114,7 @@
       <div class="field"><label for="start">Erster zu planender Tag</label><input id="start" type="date" required><p class="field-help">Dieser Tag zählt mit. Gib den Stundenstand bis einschließlich zum Vortag ein.</p></div>
       <fieldset class="local-holidays"><legend>Feiertage am Arbeitsort in Bayern</legend>
         <label><input type="checkbox" id="augsburg">Stadt Augsburg (Friedensfest und Mariä Himmelfahrt)</label>
-        <label><input type="checkbox" id="assumption">Mariä Himmelfahrt in meiner Gemeinde</label>
+        <label><input type="checkbox" id="assumption" checked>Mariä Himmelfahrt in meiner Gemeinde</label>
       </fieldset>
       <a class="source" href="https://www.gesetze-bayern.de/Content/Document/BayFTG-1" target="_blank" rel="noopener">Bayerisches Feiertagsgesetz ↗</a>
       <div class="rules"><strong>Jahresende</strong><p>Vom 24. bis 31. Dezember ist frei. Zwischen dem 25. und 30. Dezember kostet jeder reguläre Arbeitstag einen Urlaubstag. Wochenenden und Feiertage sind bereits frei.</p></div>

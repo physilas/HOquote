@@ -21,7 +21,8 @@ test('bewegliche und örtliche Feiertage', () => {
   for (const [start, next] of [['04-03', '04-07'], ['05-14', '05-15'], ['05-25', '05-26'], ['06-04', '06-05']]) {
     assert.equal(workCalendar('2026-' + start).openDays, workCalendar('2026-' + next).openDays);
   }
-  const base = workCalendar('2025-08-01').openDays;
+  const base = workCalendar('2025-08-01', { assumption: false }).openDays;
+  assert.equal(workCalendar('2025-08-01').openDays, base - 1);
   assert.equal(workCalendar('2025-08-01', { assumption: true }).openDays, base - 1);
   assert.equal(workCalendar('2025-08-01', { augsburg: true }).openDays, base - 2);
   assert.equal(workCalendar('2026-08-01').openDays, workCalendar('2026-08-01', { augsburg: true }).openDays);
@@ -34,9 +35,9 @@ test('Pflichturlaub wird genau einmal verbucht, freie halbe Tage bleiben teilbar
   assert.equal(plan(calendar, 3.5, 0, 0).homeMinutes, 360);
   assert.equal(plan(calendar, 5, 0, 0).workDays, 0);
   assert.equal(plan(calendar, 20, 0, 0).workDays, 0);
-  assert.deepEqual(vacationOptions(calendar, 4.5), [4.5, 4, 3.5, 3]);
-  assert.deepEqual(vacationOptions(calendar, 10), [5, 4, 3]);
-  assert.deepEqual(vacationOptions(calendar, 2), [3]);
+  assert.deepEqual(vacationOptions(calendar, 1.5), [0, 0.5, 1, 1.5]);
+  assert.deepEqual(vacationOptions(calendar, 3), [0, 1, 2, 3]);
+  assert.deepEqual(vacationOptions(calendar, 2), [0, 1, 2]);
 });
 
 test('Jahresgrenze, Büroüberschuss und unerreichbare Quote', () => {
@@ -49,6 +50,16 @@ test('Jahresgrenze, Büroüberschuss und unerreichbare Quote', () => {
   assert.equal(plan(calendar, 0, 40, 57).unreachable, true);
   assert.equal(plan(calendar, 0, 40, 57).homeMinutes, 0);
   assert.equal(plan(workCalendar('2026-12-31'), 0, 40, 40).weekly, 0);
+});
+
+test('Urlaubsvergleich zählt freie Tage zusätzlich zum Betriebsurlaub', () => {
+  const calendar = { openDays: 10, mandatory: 3, weeks: 2 };
+  const options = vacationOptions(calendar, 3);
+  assert.deepEqual(options, [0, 1, 2, 3]);
+  const results = options.map(days => plan(calendar, days + calendar.mandatory, 100, 100));
+  assert.deepEqual(results.map(result => result.workDays), [10, 9, 8, 7]);
+  assert.deepEqual(results.map(result => result.homeMinutes / 60), [40, 36, 32, 28]);
+  assert.deepEqual(vacationOptions(calendar, 0), [0]);
 });
 
 test('Höchstquote und Wochenbudget werden auf volle Minuten abgerundet', () => {
