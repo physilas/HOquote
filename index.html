@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#204b3b">
+  <meta name="description" content="Berechne deine verbleibenden Homeoffice- und Bürotage für das Arbeitsjahr in Bayern.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Tagwerk · Homeoffice-Planer</title>
+  <link rel="icon" href="./assets/tagwerk.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./planner.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 4h2m4 0h2m-8 3h2"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 24 24"><path d="M10 3.6a8.8 8.8 0 1 0 10.4 10.5H10z"/><path d="M14 2.8v7.3h7.2A8.4 8.4 0 0 0 14 2.8Z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5M9 15l1-4L18 3a1.8 1.8 0 0 1 3 3l-8 8z"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20c1-5 5-9 11-12m-9 8C1 7 11 3 21 3c0 11-4 18-14 14"/></symbol>
+    <symbol id="i-house" viewBox="0 0 24 24"><path d="m2.5 10 9.5-7.5 9.5 7.5M5 9v11h14V9M10 20v-6h4v6"/></symbol>
+    <symbol id="i-office" viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16M16 10h4v11M2 21h20M8 8h1m3 0h.1M8 12h1m3 0h.1M8 16h1m2 5v-4h2"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M3 15h18M10 10v10"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5-7.5 11.5-7.5 11.5S4.5 15 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v5M12 7.5h.01"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="top-inner">
+      <a class="brand" href="#uebersicht" aria-label="Tagwerk – zur Übersicht"><img src="./assets/tagwerk.svg" width="34" height="34" alt=""><span class="brand-name">Tagwerk</span><span class="compact-name" aria-hidden="true">Homeoffice-Planer<small>50 % Höchstquote · 8 h/Tag</small></span></a>
+      <nav aria-label="Hauptnavigation">
+        <a href="#uebersicht" id="nav-overview" aria-current="location"><svg class="icon"><use href="#i-grid"/></svg>Übersicht</a>
+        <a href="#vergleich" id="nav-compare"><svg class="icon"><use href="#i-table"/></svg>Urlaubsvergleich</a>
+      </nav>
+      <button class="date-button" id="open-calendar" aria-haspopup="dialog" aria-label="Planungsbeginn und Arbeitskalender einstellen">
+        <svg class="icon"><use href="#i-calendar"/></svg><span id="header-date">Arbeitskalender</span><svg class="icon tiny"><use href="#i-chev"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="uebersicht" class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span>Jahresplanung <b id="year"></b></p>
+        <h1 id="page-title">Homeoffice-Planer</h1>
+        <p class="hero-intro">So viel Zeit bleibt dir dieses Jahr fürs Arbeiten von zu Hause.</p>
+        <div class="hero-meta"><span><svg class="icon"><use href="#i-pie"/></svg>50 % Höchstquote</span><span><svg class="icon"><use href="#i-clock"/></svg>8 h pro Arbeitstag</span></div>
+      </div>
+      <img class="hero-art" src="./assets/arbeitsplatz.webp" width="800" height="534" alt="" fetchpriority="high">
+    </section>
+    <noscript><p class="notice">Bitte aktiviere JavaScript, um deinen Jahresplan zu berechnen.</p></noscript>
+    <section class="dashboard" aria-label="Homeoffice berechnen">
+      <div class="input-panel panel">
+        <div class="input-head">
+          <div class="section-title"><span class="section-icon"><svg class="icon"><use href="#i-edit"/></svg></span><h2>Deine Angaben</h2></div>
+          <fieldset class="mode-group">
+            <legend class="sr-only">Art der Eingabe</legend>
+            <label><input type="radio" name="mode" value="hours" checked><span><svg class="icon"><use href="#i-clock"/></svg>Stunden</span></label>
+            <label><input type="radio" name="mode" value="ratio"><span><svg class="icon"><use href="#i-pie"/></svg>Quote</span></label>
+          </fieldset>
+        </div>
+        <div class="input-date"><span id="input-date"></span> <button type="button" class="text-button" id="use-today" hidden>Ab heute planen</button></div>
+        <div class="inputs-row">
+          <div id="hours-fields" class="two-fields">
+            <div class="field"><label for="office">Büro<span class="wide-label">stunden</span></label><div class="input-wrap"><input id="office" type="text" inputmode="decimal" value="0" autocomplete="off"><span>h</span></div></div>
+            <div class="field"><label for="home">Homeoffice<span class="wide-label">-Stunden</span></label><div class="input-wrap"><input id="home" type="text" inputmode="decimal" value="0" autocomplete="off"><span>h</span></div></div>
+          </div>
+          <div id="ratio-fields" class="two-fields" hidden>
+            <div class="field"><label for="ratio"><span class="wide-label">Homeoffice-</span>Quote</label><div class="input-wrap"><input id="ratio" type="text" inputmode="decimal" value="50" autocomplete="off"><span>%</span></div></div>
+            <div class="field"><label for="total">Gesamtstunden</label><div class="input-wrap"><input id="total" type="text" inputmode="decimal" placeholder="Optional" autocomplete="off"><span>h</span></div></div>
+          </div>
+          <div class="leave-section field">
+            <label for="leave">Resturlaub</label>
+            <div class="input-wrap"><input id="leave" type="text" inputmode="decimal" autocomplete="off"><span>Tage</span></div>
+          </div>
+        </div>
+        <p id="estimate" class="field-help" hidden></p>
+        <div class="input-foot"><p class="field-help" id="leave-hint"></p><div class="calendar-line"><svg class="icon"><use href="#i-pin"/></svg><span>Arbeitskalender</span><button class="text-button" id="region-button" aria-label="Arbeitskalender für Bayern einstellen" aria-haspopup="dialog">Bayern <svg class="icon tiny"><use href="#i-chev"/></svg></button></div></div>
+      </div>
+      <div class="results" aria-labelledby="results-title">
+        <div class="result-heading"><h2 id="results-title">Dein Ergebnis</h2><span class="live"><i></i><span id="live-label">Live berechnet</span></span></div>
+        <div class="primary-result">
+          <div class="metric-heading"><span class="metric-icon"><svg class="icon"><use href="#i-house"/></svg></span><h3>Homeoffice bis Jahresende</h3></div>
+          <p class="big-value" id="home-result">–</p>
+          <div class="allocation"><div id="allocation-bar"></div></div>
+          <div class="bar-labels"><span><i></i>Homeoffice</span><span><i></i>Büro</span><strong id="remaining-label"></strong></div>
+        </div>
+        <div class="small-cards">
+          <div class="small-card weekly"><div class="metric-heading"><svg class="icon"><use href="#i-calendar"/></svg><h3>Homeoffice pro Woche</h3></div><p class="small-value" id="week-result">–</p><p class="metric-note" id="week-note"></p></div>
+          <div class="small-card office-card"><div class="metric-heading"><svg class="icon"><use href="#i-office"/></svg><h3>Verbleibend im Büro</h3></div><p class="small-value" id="office-result">–</p><p class="metric-note">Bei maximalem Homeoffice</p></div>
+        </div>
+        <p class="notice" id="notice" hidden></p>
+        <p id="spoken-result" class="sr-only" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <details id="vergleich" class="compare panel">
+      <summary><span class="compare-icon"><svg class="icon"><use href="#i-table"/></svg></span><span class="compare-copy"><strong>Urlaubsvergleich</strong><small>Wie verändert sich dein Homeoffice, wenn du weniger Urlaub nimmst?</small></span><span class="expand"><svg class="icon"><use href="#i-chev"/></svg></span></summary>
+      <div class="compare-body"><p id="comparison-note"></p><div class="table-wrap"><table><caption class="sr-only">Urlaubsvarianten bis Jahresende</caption><thead><tr><th scope="col">Geplanter Urlaub</th><th scope="col">Arbeitstage</th><th scope="col">Homeoffice gesamt</th><th scope="col">HO pro Woche</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+    </details>
+  </main>
+
+  <footer class="footer page"><span><svg class="icon"><use href="#i-lock"/></svg>Lokal auf deinem Gerät</span><button id="install" class="text-button"><svg class="icon"><use href="#i-download"/></svg>App installieren</button></footer>
+  <dialog id="calendar-dialog" aria-labelledby="calendar-title">
+    <form id="calendar-form"><div class="dialog-heading"><h2 id="calendar-title">Arbeitskalender</h2><button class="icon-button dialog-close" type="button" aria-label="Schließen"><svg class="icon"><use href="#i-close"/></svg></button></div>
+      <div class="field"><label for="start">Erster zu planender Tag</label><input id="start" type="date" required><p class="field-help">Dieser Tag zählt mit. Gib den Stundenstand bis einschließlich zum Vortag ein.</p></div>
+      <fieldset class="local-holidays"><legend>Feiertage am Arbeitsort in Bayern</legend>
+        <label><input type="checkbox" id="augsburg">Stadt Augsburg (Friedensfest und Mariä Himmelfahrt)</label>
+        <label><input type="checkbox" id="assumption">Mariä Himmelfahrt in meiner Gemeinde</label>
+      </fieldset>
+      <a class="source" href="https://www.gesetze-bayern.de/Content/Document/BayFTG-1" target="_blank" rel="noopener">Bayerisches Feiertagsgesetz ↗</a>
+      <div class="rules"><strong>Jahresende</strong><p>Vom 24. bis 31. Dezember ist frei. Zwischen dem 25. und 30. Dezember kostet jeder reguläre Arbeitstag einen Urlaubstag. Wochenenden und Feiertage sind bereits frei.</p></div>
+      <button type="submit" class="primary-button">Übernehmen</button>
+    </form>
+  </dialog>
+  <dialog id="install-dialog" aria-labelledby="install-title">
+    <div class="dialog-heading"><h2 id="install-title">Tagwerk installieren</h2><button class="icon-button dialog-close" type="button" aria-label="Schließen"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <p><strong>iPhone</strong><br>Öffne diese Seite in Safari. Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.</p>
+    <p><strong>Android</strong><br>Öffne diese Seite in Chrome. Wähle im Browsermenü „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p>
+  </dialog>
+</body>
+</html>
