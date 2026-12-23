@@ -27,6 +27,8 @@ Die Rechen- und Erkennungstests laufen mit `node --test tests/*.test.cjs`. Zum P
 
 Die Fotoerkennung läuft auf dem Gerät mit [Tesseract.js 7.0.0](https://github.com/naptha/tesseract.js). HEIC-Dateien werden bei Bedarf mit [heic-to 1.6.7](https://github.com/hoppergee/heic-to) lokal geöffnet. Die Bibliotheken und Erkennungsdaten werden bei Verwendung von jsDelivr geladen, wofür eine Internetverbindung erforderlich ist. Die Fotos bleiben während der Verarbeitung im Arbeitsspeicher. Gespeichert werden die übernommenen Zahlenwerte. Die manuelle Berechnung ist weiterhin offline verfügbar.
 
+Die Erkennung prüft zunächst einzelne Textbereiche und anschließend die zusammenhängende Zeile. Bei Bedarf folgt ein Durchlauf mit verstärktem Kontrast und einem Ausschnitt innerhalb der Tabellenzeile, der die waagerechten Gitterlinien ausspart. Typische Lesefehler bei Zeittrennzeichen werden anhand des gemeinsamen Stundenformats behandelt. Ein fehlendes Dezimaltrennzeichen in der Quote wird nur ergänzt, wenn genau eine Deutung zur aus Büro- und HO-Stunden berechneten Quote passt. Widersprüchliche Ergebnisse bleiben zur Auswahl sichtbar. Bei Änderungen am Fotoimport die Versionskennung seiner Skripte in `index.html` und der Dateiliste in `sw.js` zusammen mit der Cache-Version erhöhen.
+
 <details>
 <summary>Herkunft der Kopfillustration</summary>
 

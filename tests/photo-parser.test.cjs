@@ -51,3 +51,28 @@ test('Mehrere passende Zeilen bleiben zur Auswahl erhalten', () => {
   assert.equal(rows.length, 2);
   assert.deepEqual(tableRows({ text: 'Kein Tabelleninhalt' }), []);
 });
+
+test('Tatsächliche Safari-Lesefehler bei Zeit- und Prozenttrennzeichen', () => {
+  for (const text of [
+    '3,0 3,0 0,0 797:50 777-14 49.4',
+    '3,0 3,0 0,0 797-50 777:14 494',
+    '3,0 3,0 0,0 797.50 777:14 494',
+    '3,0 3,0 0,0 797:50. 777:14.49.4',
+    '3,0 3,0 0,0 797:50 777:14494',
+  ]) {
+    const row = parseLine(text, 90);
+    assert.ok(row, text);
+    assert.equal(row.officeInput, '797:50', text);
+    assert.equal(row.homeInput, '777:14', text);
+    assert.equal(row.ratio, 49.4, text);
+    assert.equal(row.freeLeave, 0, text);
+  }
+});
+
+test('Ein fehlendes Prozenttrennzeichen benötigt eine passende Stundenrechnung', () => {
+  assert.equal(parseLine('797:50 777:14 999'), null);
+  assert.equal(parseLine('797:50 777:14 495'), null);
+  assert.equal(parseLine('797:80 777:14 494'), null);
+  assert.equal(parseLine('800 600 429').ratio, 42.9);
+  assert.equal(parseLine('797.50 777.14 49.4').officeInput, '797.5');
+});

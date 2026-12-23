@@ -125,8 +125,14 @@ const TagwerkPhoto = (() => {
     return { x: 0, y: top, width: canvas.width, height: bottom - top };
   }
 
-  function cropCanvas(source, crop) {
+  function cropCanvas(source, crop, textOnly = false) {
     const result = document.createElement('canvas');
+    const sourceCell = greenCell(source);
+    if (textOnly && sourceCell) {
+      const top = Math.max(crop.y, sourceCell.y + sourceCell.height * 0.1);
+      const bottom = Math.min(crop.y + crop.height, sourceCell.y + sourceCell.height * 0.95);
+      if (bottom > top) crop = { ...crop, y: top, height: bottom - top };
+    }
     const scale = Math.min(2, 3600 / crop.width, 3200 / crop.height);
     result.width = Math.max(1, Math.round(crop.width * scale));
     result.height = Math.max(1, Math.round(crop.height * scale));
@@ -140,6 +146,32 @@ const TagwerkPhoto = (() => {
     for (let i = 0; i < pixels.data.length; i += 4) {
       const r = pixels.data[i], g = pixels.data[i + 1], b = pixels.data[i + 2];
       if (g > r * 1.4 && g > b * 1.25) pixels.data.fill(255, i, i + 3);
+    }
+    context.putImageData(pixels, 0, 0);
+    return result;
+  }
+
+  function enhance(canvas) {
+    const result = document.createElement('canvas');
+    const scale = Math.min(1, 2400 / canvas.width, 1800 / canvas.height);
+    result.width = Math.round(canvas.width * scale);
+    result.height = Math.round(canvas.height * scale);
+    const context = result.getContext('2d', { willReadFrequently: true });
+    context.drawImage(canvas, 0, 0, result.width, result.height);
+    const pixels = context.getImageData(0, 0, result.width, result.height);
+    const grey = new Uint8Array(result.width * result.height);
+    const histogram = new Uint32Array(256);
+    let count = 0;
+    for (let i = 0; i < grey.length; i++) {
+      grey[i] = Math.round(pixels.data[i * 4] * 0.299 + pixels.data[i * 4 + 1] * 0.587 + pixels.data[i * 4 + 2] * 0.114);
+      if (grey[i] < 245) { histogram[grey[i]]++; count++; }
+    }
+    // Measure the photographed cell background, excluding the added white border.
+    let background = 0, accumulated = 0;
+    while (background < 244 && accumulated < count / 2) accumulated += histogram[background++];
+    const threshold = background * 0.68;
+    for (let i = 0; i < grey.length; i++) {
+      pixels.data.fill(grey[i] < threshold ? 0 : 255, i * 4, i * 4 + 3);
     }
     context.putImageData(pixels, 0, 0);
     return result;
@@ -216,14 +248,29 @@ const TagwerkPhoto = (() => {
           workerFailure = failure;
         }
         const image = cropCanvas(source, crop);
+        const activeWorker = worker, activeFailure = workerFailure;
+        const candidates = new Map();
+        const passes = [
+          { mode: '11', enhanced: false },
+          { mode: '6', enhanced: false },
+          { mode: '11', enhanced: true },
+          { mode: '6', enhanced: true },
+        ];
         let rows = [];
-        for (const mode of ['6', '11']) {
-          await worker.setParameters({ tessedit_pageseg_mode: mode, preserve_interword_spaces: '1' });
-          const { data } = await limited(Promise.race([worker.recognize(image, {}, { text: true, tsv: true }), workerFailure]),
+        for (const pass of passes) {
+          if (run !== generation) return;
+          await activeWorker.setParameters({ tessedit_pageseg_mode: pass.mode, preserve_interword_spaces: '1' });
+          const input = pass.enhanced ? enhance(cropCanvas(source, crop, true)) : image;
+          const { data } = await limited(Promise.race([activeWorker.recognize(input, {}, { text: true, tsv: true }), activeFailure]),
             'Die Erkennung dauert zu lange. Bitte den Ausschnitt enger auf die Zahlenzeile begrenzen und erneut versuchen.');
           if (run !== generation) return;
-          rows = TagwerkPhotoParser.tableRows(data);
-          if (rows.length) break;
+          const found = TagwerkPhotoParser.tableRows(data);
+          for (const row of found) {
+            const key = [row.office, row.home, row.freeLeave].join('/');
+            if (!candidates.has(key) || candidates.get(key).confidence < row.confidence) candidates.set(key, row);
+          }
+          rows = [...candidates.values()];
+          if (found.length && found.every(row => row.confidence >= 65)) break;
         }
         if (!rows.length) {
           status.textContent = 'Keine passende Zahlenzeile erkannt. Bitte den Ausschnitt auf die Tabellenzeile begrenzen oder das Foto drehen und erneut erkennen. Büro, HO und Quote müssen vollständig lesbar sein.';

@@ -15,12 +15,26 @@ const TagwerkPhotoParser = (() => {
 
   function parseLine(text, confidence = 0) {
     if (/(?:^|\s)[−-]\s*\d/.test(text)) return null;
-    const normalized = text.replace(/(?<=\d)[;](?=\d{2}\b)/g, ':')
+    const normalized = text.replace(/(?<=\d)[;−-](?=\d{2}\b)/g, ':')
       .replace(/(?<=\d)\s*:\s*(?=\d)/g, ':');
     const tokens = normalized.match(/\d+:\d{2}|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?/g) || [];
     if (tokens.length < 3 || tokens.length > 7) return null;
-    const [officeText, homeText, ratioText] = tokens.slice(-3);
-    const office = hours(officeText), home = hours(homeText), ratio = decimal(ratioText);
+    let [officeText, homeText, ratioText] = tokens.slice(-3);
+    // The supplied table uses matching duration formats in its two hours columns.
+    const timeFormat = officeText.includes(':') || homeText.includes(':');
+    if (timeFormat) {
+      officeText = officeText.replace(/^(\d+)[.,]([0-5]\d)$/, '$1:$2');
+      homeText = homeText.replace(/^(\d+)[.,]([0-5]\d)$/, '$1:$2');
+    }
+    const office = hours(officeText), home = hours(homeText);
+    let ratio = decimal(ratioText);
+    // A missing percentage separator is accepted only with one matching interpretation.
+    if (ratio > 100 && /^\d{3,5}$/.test(ratioText) && office + home > 0) {
+      const expected = 100 * home / (office + home);
+      const matches = [ratio / 10, ratio / 100].filter(value => value <= 100 && Math.abs(value - expected) <= 0.15);
+      if (matches.length !== 1) return null;
+      ratio = matches[0];
+    }
     if (![office, home, ratio].every(Number.isFinite) || office > 8784 || home > 8784
       || ratio > 100 || (office + home === 0 ? ratio !== 0 : Math.abs(100 * home / (office + home) - ratio) > 0.6)) return null;
     let freeLeave = null;
