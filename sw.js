@@ -1,7 +1,7 @@
 const scope = self.registration.scope;
 const prefix = 'tagwerk:' + scope + ':';
-const cacheName = prefix + '3';
-const shell = ['./', './index.html', './styles.css', './app.js', './planner.js', './manifest.webmanifest',
+const cacheName = prefix + '4';
+const shell = ['./', './index.html', './styles.css', './app.js', './planner.js', './photo-parser.js', './photo.js', './manifest.webmanifest',
   './assets/arbeitsplatz.webp', './assets/tagwerk.svg', './assets/icon-180.png', './assets/icon-192.png', './assets/icon-512.png'];
 
 self.addEventListener('install', event => {

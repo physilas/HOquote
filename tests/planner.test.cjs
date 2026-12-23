@@ -79,3 +79,12 @@ test('Höchstquote und Wochenbudget werden auf volle Minuten abgerundet', () => 
     }
   }
 });
+
+test('Manuelle Gleittage reduzieren Arbeitszeit und HO zusätzlich zum freien Urlaub', () => {
+  const calendar = { openDays: 10, mandatory: 3, weeks: 2 };
+  assert.equal(plan(calendar, 2, 100, 100, 1).workDays, 7);
+  assert.equal(plan(calendar, 2, 100, 100, 1).homeMinutes, 28 * 60);
+  assert.equal(plan(calendar, 2, 100, 100, 0.5).workDays, 7.5);
+  assert.equal(plan(calendar, 2, 100, 100, 20).workDays, 0);
+  assert.deepEqual(plan(calendar, 2, 100, 100), plan(calendar, 2, 100, 100, 0));
+});

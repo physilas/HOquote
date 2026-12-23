@@ -28,7 +28,7 @@
   };
   let calendar = workCalendar(settings.start, settings);
   let customLeave = saved.customLeave === true;
-  const fields = ['office', 'home', 'ratio', 'total', 'leave'];
+  const fields = ['office', 'home', 'ratio', 'total', 'leave', 'flex'];
   for (const id of fields) {
     if (typeof saved[id] === 'string') $(id).value = saved[id];
   }
@@ -71,10 +71,10 @@
     $('notice').hidden = messages.length === 0;
   }
 
-  function renderTable(leave, office, home, estimated) {
+  function renderTable(leave, office, home, estimated, flexDays) {
     const rows = document.createDocumentFragment();
     for (const days of vacationOptions(calendar, leave)) {
-      const result = plan(calendar, days, office, home);
+      const result = plan(calendar, days, office, home, flexDays);
       const row = document.createElement('tr');
       if (days === leave) row.className = 'planned-leave';
       const values = [fmt(days) + ' ' + dayWord(days), fmt(result.workDays),
@@ -90,8 +90,10 @@
     }
     $('rows').replaceChildren(rows);
     let note = 'Verglichen werden deine frei verfügbaren Urlaubstage. Der Betriebsurlaub ist bereits verbucht.';
-    if (leave > calendar.openDays) note += ' Bis Jahresende passen höchstens ' + fmt(calendar.openDays)
-      + ' ' + dayWord(calendar.openDays) + ' freier Urlaub in den Kalender.';
+    if (flexDays) note += ' In jeder Variante sind ' + fmt(flexDays) + ' ' + dayWord(flexDays) + ' Gleitzeit eingeplant.';
+    const availableDays = Math.max(0, calendar.openDays - flexDays);
+    if (leave > availableDays) note += ' Bis Jahresende passen höchstens ' + fmt(availableDays)
+      + ' ' + dayWord(availableDays) + ' freier Urlaub in den Kalender.';
     if (estimated) note += ' Die Homeoffice-Werte sind geschätzt.';
     $('comparison-note').textContent = note;
   }
@@ -116,8 +118,9 @@
     for (const id of fields) $(id).removeAttribute('aria-invalid');
     function read(id, max, label, halfDays = false) {
       const raw = $(id).value.trim();
-      const value = Number(raw.replace(',', '.'));
-      if (!/^(?:\d+(?:[,.]\d*)?|[,.]\d+)$/.test(raw) || !Number.isFinite(value) || value > max || (halfDays && !Number.isInteger(2 * value))) {
+      const isTime = ['office', 'home'].includes(id) && /^\d+:[0-5]\d$/.test(raw);
+      const value = isTime ? TagwerkPhotoParser.hours(raw) : Number(raw.replace(',', '.'));
+      if ((!isTime && !/^(?:\d+(?:[,.]\d*)?|[,.]\d+)$/.test(raw)) || !Number.isFinite(value) || value > max || (halfDays && !Number.isInteger(2 * value))) {
         $(id).setAttribute('aria-invalid', 'true');
         messages.push(label + (halfDays ? ' bitte in ganzen oder halben Tagen von 0 bis ' : ' bitte als Zahl von 0 bis ') + max + ' eingeben.');
         return 0;
@@ -125,6 +128,7 @@
       return value;
     }
     const leave = read('leave', 366, 'Resturlaub', true);
+    const flexDays = read('flex', 366, 'Gleittage', true);
     let office, home;
     const estimated = mode === 'ratio' && $('total').value.trim() === '';
     if (mode === 'ratio') {
@@ -149,11 +153,11 @@
       $('spoken-result').textContent = messages.join(' ');
       return;
     }
-    if (leave > calendar.openDays) {
-      const excess = leave - calendar.openDays;
-      messages.push(fmt(excess) + (excess === 1 ? ' Urlaubstag passt' : ' Urlaubstage passen') + ' nicht mehr ins Arbeitsjahr.');
+    if (leave + flexDays > calendar.openDays) {
+      const excess = leave + flexDays - calendar.openDays;
+      messages.push(fmt(excess) + (excess === 1 ? ' freier Tag passt' : ' freie Tage passen') + ' nicht mehr ins Arbeitsjahr.');
     }
-    const result = plan(calendar, leave, office, home);
+    const result = plan(calendar, leave, office, home, flexDays);
     if (result.unreachable) messages.push('Die Jahresquote bleibt selbst dann über 50 %, wenn du alle verbleibenden Stunden im Büro arbeitest.');
     $('live-label').textContent = estimated ? 'Geschätzt' : 'Live berechnet';
     showTime('home-result', result.homeMinutes);
@@ -167,7 +171,7 @@
     showNotice(messages);
     $('spoken-result').textContent = (estimated ? 'Geschätztes Homeoffice: ' : 'Homeoffice: ') + timeText(result.homeMinutes)
       + ', pro Woche ' + timeText(result.weekly) + '. Im Büro: ' + timeText(result.officeMinutes) + '. ' + messages.join(' ');
-    if ($('vergleich').open) renderTable(leave, office, home, estimated);
+    if ($('vergleich').open) renderTable(leave, office, home, estimated, flexDays);
     if (edited) save(mode);
   }
 
@@ -228,6 +232,22 @@
     update();
   });
   document.querySelectorAll('.dialog-close').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+
+  TagwerkPhoto.init(values => {
+    $('office').value = values.officeInput;
+    $('home').value = values.homeInput;
+    $('ratio').value = fmt(values.ratio);
+    $('total').value = (values.office + values.home).toLocaleString('de-DE', { useGrouping: false, maximumFractionDigits: 4 });
+    if (values.freeLeave !== null) {
+      $('leave').value = fmt(values.freeLeave);
+      customLeave = true;
+    }
+    document.querySelector('[name="mode"][value="hours"]').checked = true;
+    settings.start = localDate();
+    calendar = workCalendar(settings.start, settings);
+    edited = true;
+    update();
+  });
 
   let installEvent;
   window.addEventListener('beforeinstallprompt', event => {

@@ -12,6 +12,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./planner.js"></script>
+  <script defer src="./photo-parser.js"></script>
+  <script defer src="./photo.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -31,6 +33,7 @@
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v5M12 7.5h.01"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M8 5l1-2h6l1 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><circle cx="12" cy="12" r="4"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -67,6 +70,13 @@
             <label><input type="radio" name="mode" value="ratio"><span><svg class="icon"><use href="#i-pie"/></svg>Quote</span></label>
           </fieldset>
         </div>
+        <div class="photo-import">
+          <button type="button" class="photo-button" id="take-photo"><svg class="icon"><use href="#i-camera"/></svg>Tabelle fotografieren</button>
+          <button type="button" class="text-button" id="choose-photo">Foto auswählen</button>
+          <input type="file" id="camera-input" accept="image/*,.heic,.heif" capture="environment" hidden>
+          <input type="file" id="photo-input" accept="image/*,.heic,.heif" hidden>
+          <p class="field-help" id="photo-summary" role="status">Foto der Tabellenzeile. Erkennung auf deinem Gerät, Internet zum Laden erforderlich.</p>
+        </div>
         <div class="input-date"><span id="input-date"></span> <button type="button" class="text-button" id="use-today" hidden>Ab heute planen</button></div>
         <div class="inputs-row">
           <div id="hours-fields" class="two-fields">
@@ -80,6 +90,10 @@
           <div class="leave-section field">
             <label for="leave">Freier Resturlaub</label>
             <div class="input-wrap"><input id="leave" type="text" inputmode="decimal" autocomplete="off"><span>Tage</span></div>
+          </div>
+          <div class="leave-section field flex-field">
+            <label for="flex">Geplante Gleittage</label>
+            <div class="input-wrap"><input id="flex" type="text" inputmode="decimal" value="0" autocomplete="off"><span>Tage</span></div>
           </div>
         </div>
         <p id="estimate" class="field-help" hidden></p>
@@ -109,6 +123,16 @@
   </main>
 
   <footer class="footer page"><span><svg class="icon"><use href="#i-lock"/></svg>Lokal auf deinem Gerät</span><button id="install" class="text-button"><svg class="icon"><use href="#i-download"/></svg>App installieren</button></footer>
+  <dialog id="photo-dialog" aria-labelledby="photo-title">
+    <div class="dialog-heading"><h2 id="photo-title">Tabelle einlesen</h2><button type="button" class="icon-button dialog-close" aria-label="Fotoerkennung schließen"><svg class="icon"><use href="#i-close"/></svg></button></div>
+    <p class="field-help">Die Zeile mit Urlaub, Saldo, Büro, HO und Quote fotografieren. Zum Zuschneiden einen Bereich auf dem Bild aufziehen.</p>
+    <canvas id="photo-preview" aria-label="Tabellenfoto. Mit Maus oder Finger den Ausschnitt markieren."></canvas>
+    <div class="photo-tools"><button type="button" class="text-button" id="rotate-photo">90° drehen</button><button type="button" class="text-button" id="reset-crop">Ganzes Foto</button></div>
+    <p id="photo-status" role="status" aria-live="polite"></p>
+    <progress id="photo-progress" max="1" aria-label="Fortschritt der Fotoerkennung"></progress>
+    <div id="photo-rows" hidden></div>
+    <button type="button" class="primary-button" id="recognize-photo">Ausschnitt erkennen</button>
+  </dialog>
   <dialog id="calendar-dialog" aria-labelledby="calendar-title">
     <form id="calendar-form"><div class="dialog-heading"><h2 id="calendar-title">Arbeitskalender</h2><button class="icon-button dialog-close" type="button" aria-label="Schließen"><svg class="icon"><use href="#i-close"/></svg></button></div>
       <div class="field"><label for="start">Erster zu planender Tag</label><input id="start" type="date" required><p class="field-help">Dieser Tag zählt mit. Gib den Stundenstand bis einschließlich zum Vortag ein.</p></div>
